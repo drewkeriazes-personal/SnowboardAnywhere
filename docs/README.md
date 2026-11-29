@@ -5,6 +5,7 @@ Start here. Everything a session needs to know that is not code lives in this fo
 | Doc | Read it when |
 |---|---|
 | [bonvo-teardown-and-build-plan.md](bonvo-teardown-and-build-plan.md) | Plan of record: how Bonvo works, what we build instead, data sources, pack format, renderer and physics design, milestones M0 to M6. |
+| [unity-port-plan.md](unity-port-plan.md) | EPIC-19 (#882, the Unity port): the eight decisions (new repo copied with history, one MapPacker for both games, Unity 6.3 URP, custom terrain, double-precision C# physics), what the repo copy does and does not carry, every story with its size and done-when, how to run it with a lead session and worker agents, the research and sources. |
 | [workspace-and-sessions.md](workspace-and-sessions.md) | Repo layout, where raw data lives, rules for multiple Claude sessions, known divergences in older code. |
 | [data/vail-raw-data-inventory.md](data/vail-raw-data-inventory.md) | Before touching `raw/`: every folder, file naming, projections, element counts, fetch lessons, how to add a resort. |
 | [research/threejs-rendering-stack.md](research/threejs-rendering-stack.md) | M1/M3/M5: CDLOD terrain, heightmap textures, `@three.ez/instanced-mesh` and octahedral impostors for trees, CSM shadows, sky, snow shading. |
