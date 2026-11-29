@@ -1,9 +1,9 @@
 """Card ids for the board: print the next free FEAT / BUG / DATA id and any id used by two issues.
 
 Reads every issue (open and closed, all pages) in every repo the board pulls from (EPIC-15:
-this repo and MapPacker-SnowboardAnywhere) through the GitHub REST API with `gh`. Twin cards (the same title in
+the TS game, MapPacker-SnowboardAnywhere and, since FEAT-407, SnowboardAnywhere_Unity) through the GitHub REST API with `gh`. Twin cards (the same title in
 both repos, one card copied across) share an id on purpose and are not reported. Ids are one
-sequence across both repos, so a repo `gh` cannot read (on any page) is a failure: the script
+sequence across every repo, so a repo `gh` cannot read (on any page) is a failure: the script
 warns, prints no id and exits 2, since the result could miss ids and hand out a duplicate.
 Pull requests are skipped: a PR titled with its card id is not a second card.
 
@@ -28,7 +28,8 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-REPOS = ("drewkeriazes-personal/SnowboardAnywhere", "drewkeriazes-personal/MapPacker-SnowboardAnywhere")
+REPOS = ("drewkeriazes-personal/SnowboardAnywhere", "drewkeriazes-personal/MapPacker-SnowboardAnywhere",
+         "drewkeriazes-personal/SnowboardAnywhere_Unity")  # FEAT-407: the Unity port (EPIC-19)
 TYPES = ("FEAT", "BUG", "DATA")
 ID = re.compile(r"^(FEAT|BUG|DATA)-(\d+)")
 PER_PAGE = 100

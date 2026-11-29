@@ -1,11 +1,12 @@
 # SnowboardAnywhere board
 
 The kanban lives in GitHub Projects: https://github.com/users/drewkeriazes/projects/2
-(also under the repo's Projects tab). One issue per card. The board pulls issues from **two repos** (EPIC-15, #516):
+(also under the repo's Projects tab). One issue per card. The board pulls issues from **three repos** (EPIC-15, #516; the Unity repo since EPIC-19, FEAT-407):
 - https://github.com/drewkeriazes-personal/SnowboardAnywhere/issues: the game (client, `npm run get`, the resort picker), its CI and docs.
 - https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/issues: the pipeline (since EPIC-16), resort configs, `catalog.json`, published packs and reports.
+- https://github.com/drewkeriazes-personal/SnowboardAnywhere_Unity/issues: the Unity port (EPIC-19, FEAT-399 on). Its issues reach the board through its own `.github/workflows/add-to-project.yml`, MapPacker's route. Write `SnowboardAnywhere_Unity#<n>` for its cards here.
 
-A card goes in the repo whose PR closes it. A PR here that finishes a MapPacker card says `Fixes drewkeriazes-personal/MapPacker-SnowboardAnywhere#<n>`. Card ids (`FEAT-222`) are one sequence across both repos, so the issue number alone is ambiguous: write `MapPacker-SnowboardAnywhere#<n>` for the other repo.
+A card goes in the repo whose PR closes it. A PR here that finishes a MapPacker card says `Fixes drewkeriazes-personal/MapPacker-SnowboardAnywhere#<n>`. Card ids (`FEAT-222`) are one sequence across every repo, so the issue number alone is ambiguous: write `MapPacker-SnowboardAnywhere#<n>` for the other repo.
 
 ## How it works
 
