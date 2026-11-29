@@ -2,7 +2,7 @@
 
 Reads every issue (open and closed, all pages) in every repo the board pulls from (EPIC-15:
 the TS game, MapPacker-SnowboardAnywhere and, since FEAT-407, SnowboardAnywhere_Unity) through the GitHub REST API with `gh`. Twin cards (the same title in
-both repos, one card copied across) share an id on purpose and are not reported. Ids are one
+two repos, one card copied across) share an id on purpose and are not reported. Ids are one
 sequence across every repo, so a repo `gh` cannot read (on any page) is a failure: the script
 warns, prints no id and exits 2, since the result could miss ids and hand out a duplicate.
 Pull requests are skipped: a PR titled with its card id is not a second card.
@@ -87,7 +87,7 @@ def main():
     args = [a for a in sys.argv[1:] if a != "--allow-partial"]
     allow_partial = len(args) < len(sys.argv) - 1
     seen, failed = {}, []
-    with ThreadPoolExecutor(len(REPOS)) as pool:  # both repos at once: each is read at least twice
+    with ThreadPoolExecutor(len(REPOS)) as pool:  # every repo at once: each is read at least twice
         reads = [pool.submit(issues, repo) for repo in REPOS]
     for repo, read in zip(REPOS, reads):
         try:
