@@ -206,6 +206,8 @@ export class Rider {
   jumpMode: JumpMode = 'real';
   /** the edge catch's chance per second this step (FEAT-134; ?debug shows it) */
   catchRisk = 0;
+  /** FEAT-398: called after every 1/120 s step (tools/trace_record.mjs records the state here) */
+  onStep: (() => void) | null = null;
   /** sim randomness: seeded on reset so the same inputs replay the same run */
   readonly rng = new Rng(1);
   /** physics steps so far, and how many of them sampled a coarser height set than the point has */
@@ -402,6 +404,7 @@ export class Rider {
       if (this.pack.coarseFallbacks !== fb) this.onCoarse();
       this.accum -= STEP;
       raw.jumpReleased = false; // consume the release edge
+      this.onStep?.();
     }
   }
 
