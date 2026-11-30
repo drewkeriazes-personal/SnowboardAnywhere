@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlsplit
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import card_id  # noqa: E402
 
-GAME, MP = card_id.REPOS
+GAME, MP, UNITY = card_id.REPOS
 
 
 def issue(number, title, state="open", pr=False):
@@ -176,6 +176,13 @@ class Behaviour(unittest.TestCase):
         for arg, want in (("BUG", "BUG-042"), ("data", "DATA-027"), ("FEAT", "FEAT-001")):
             code, out, _ = run(fake, arg)
             self.assertEqual((code, out), (0, want + "\n"))
+
+    def test_unity_repo_ids_count(self):
+        # FEAT-407: the Unity port's cards share the sequence
+        fake = FakeGh({GAME: [issue(1, "FEAT-398: a")], MP: [], UNITY: [issue(1, "FEAT-406: b")]})
+        code, out, _ = run(fake, "FEAT")
+        self.assertEqual((code, out), (0, "FEAT-407\n"))
+        self.assertEqual(fake.pages_read(UNITY), 2)
 
     def test_gh_output_is_decoded_as_utf8(self):
         # BUG-073: the console code page (cp1252) can't decode every title
