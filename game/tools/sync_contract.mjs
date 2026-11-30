@@ -21,7 +21,8 @@ async function source(args) {
     if (!r.ok) throw new Error(`${MAIN_URL}: HTTP ${r.status}`);
     return { text: await r.text(), where: MAIN_URL };
   }
-  const dir = args[i + 1] ?? path.resolve(REPO, '..', 'MapPacker-SnowboardAnywhere');
+  const next = args[i + 1];
+  const dir = next && !next.startsWith('--') ? next : path.resolve(REPO, '..', 'MapPacker-SnowboardAnywhere');
   const p = fs.statSync(dir).isDirectory() ? path.join(dir, ...REL.split('/')) : dir;
   return { text: fs.readFileSync(p, 'utf8'), where: p };
 }
