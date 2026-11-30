@@ -17,7 +17,8 @@
 #   (`publish_pack.py --synth` there). The pipeline itself lives in MapPacker (EPIC-16) and runs its own checks.
 #   repo-rules        no em dashes in added Markdown, plain commit messages,         always
 #                     docs-travel warning, stale main menu still warning (FEAT-177),
-#                     the tools/ helpers' Python tests (tools/test_*.py, BUG-122)
+#                     the tools/ helpers' Python tests (tools/test_*.py, BUG-122),
+#                     game/src/pack/contract.json against MapPacker's main (FEAT-421)
 #   public-guards     no Spotify code, no .env files, images <= 1 MB in the right    always
 #                     folders, gitleaks on the PR's commits
 #   dispatched-result the run's result as the commit status `Checks (dispatched)`,  manual runs with
@@ -530,6 +531,24 @@ jobs:
           fi
           base=${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref || 'main') }}
           node game/tools/attract_look.mjs --check --base "$base" || echo "::warning::attract_look.mjs --check exited $?; the main menu still check did not run."
+      # FEAT-421: the vendored pack contract must equal MapPacker's contract/pack-contract.json on its main. A PR that
+      # changes the copy itself is the game's side of a contract change, which lands first or together (MapPacker's
+      # format-check compares with this repo's main), so there it only warns.
+      - name: Pack contract matches MapPacker's main
+        if: always()
+        run: |
+          if [ ! -f game/tools/sync_contract.mjs ]; then
+            echo "::notice::No game/tools/sync_contract.mjs on this branch (cut before FEAT-421)."
+            exit 0
+          fi
+          base=${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref || 'main') }}
+          if node game/tools/sync_contract.mjs --check; then exit 0; fi
+          if ! git diff --quiet "$base...HEAD" -- game/src/pack/contract.json; then
+            echo "::warning::this PR changes game/src/pack/contract.json and it differs from MapPacker's main: merge the MapPacker PR with the same contract right after this one"
+            exit 0
+          fi
+          echo "::error::game/src/pack/contract.json is stale: run node tools/sync_contract.mjs in game/ and commit it"
+          exit 1
       # BUG-122: the tools/ helpers' own tests (standard library, card_id.py's run on a fake gh, no network).
       # A branch cut before tools/test_card_id.py has none to run.
       - name: Tools tests

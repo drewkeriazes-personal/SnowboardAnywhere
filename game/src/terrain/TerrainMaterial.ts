@@ -6,6 +6,7 @@ import { WELL_GLSL, wellUniforms } from '../world/TreeWells';
 import { SNOW_SHADE_TINT } from '../world/snowLook';
 import { SNOWPACK_GLSL, snowpackState, snowpackUniform } from '../sim/Snowpack';
 import { TRACK_GLSL } from './oldTracks';
+import CONTRACT from '../pack/contract.json';
 
 /**
  * Snow / rock / scree / groomed material. Per-vertex class weights arrive in the color attribute
@@ -296,10 +297,10 @@ export function createTerrainMaterial(): THREE.MeshStandardMaterial {
         // FEAT-168: shadows of the drawn trees on the snow past the shadow map (which reaches SHADOW_HALF, 260 m,
         // each side of a centre SHADOW_AHEAD, 200 m, ahead of the rider: FEAT-304): the snow down-sun of a tree darkens, found by stepping toward the sun through
         // the map of where trees stand (4 m cells). TREE_SHADOW_H is the tree height the length stands for
-        // (as SHADOW_H in MapPacker-SnowboardAnywhere/pipeline/cover.py), capped at TREE_SHADOW_MAX m of shadow so the steps stay a texel or so apart.
+        // (contract.json shadowH, FEAT-421, as in MapPacker-SnowboardAnywhere/pipeline/cover.py), capped at TREE_SHADOW_MAX m of shadow so the steps stay a texel or so apart.
         uniform sampler2D uTreeMap;
         uniform vec4 uTreeMapRect;
-        #define TREE_SHADOW_H 12.0
+        #define TREE_SHADOW_H ${CONTRACT.shadowH.toFixed(1)}
         #define TREE_SHADOW_MAX 48.0
         // g: the uv's screen gradients (dFdx, dFdy), taken in main() before the caller's branch; the fetches
         // here sit in per-pixel control flow, where implicit derivatives are undefined

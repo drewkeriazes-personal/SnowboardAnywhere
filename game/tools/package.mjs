@@ -53,7 +53,7 @@ const esbuild = await import('esbuild');
 const bundle = path.join(WORK, 'launcher.cjs');
 await esbuild.build({
   entryPoints: [path.join(GAME, 'tools', 'launcher.mjs')], outfile: bundle, bundle: true, platform: 'node', format: 'cjs', target: 'node22',
-  // paths.mjs and get_pack.mjs read this instead of the repo's folders and src/pack/format.ts
+  // paths.mjs and get_pack.mjs read this instead of the repo's folders and src/pack/contract.json
   define: { SBA_LAUNCHER: JSON.stringify({ version, packFormat: PACK_FORMAT }) },
   logOverride: { 'empty-import-meta': 'silent' }, // import.meta.url is only read outside the launcher
   logLevel: 'warning',

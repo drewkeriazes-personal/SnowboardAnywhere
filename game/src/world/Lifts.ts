@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { LiftFeature } from '../pack/types';
 import type { Pack } from '../pack/Pack';
 import type { Ground } from '../terrain/Terrain';
+import CONTRACT from '../pack/contract.json';
 import { LOAD_OFFSET, rideLength, type LiftKind, type LiftLine, type LiftNetwork, type Vec3 } from '../sim/LiftLine';
 import { BOARD_RANGE } from '../sim/LiftRide';
 import { hash01 } from './slowSignSites';
@@ -19,6 +20,9 @@ const SPACING: Record<LiftKind, number> = { chair: 22, gondola: 60, surface: 10,
 /** Height of the chair seat below the cable (hanger + chair). */
 export const SEAT_DROP = 2.1;
 export const CHAIR_SPEED = SPEEDS.chair;
+/** BUG-102: the towers on an aerial lift with no OSM pylons, and which OSM types are gondolas: contract.json `liftTowers`, which
+ * MapPacker's lift_towers.py places the same way (FEAT-421) */
+const TOWERS = CONTRACT.liftTowers;
 
 /** A built lift: the line the sims ride (sim/LiftLine) plus its cable curve and chairs. */
 export interface LiftRuntime extends LiftLine {
@@ -35,7 +39,7 @@ export interface LiftRuntime extends LiftLine {
 }
 
 function kindOf(type: string): LiftKind {
-  if (type === 'gondola' || type === 'cable_car' || type === 'mixed_lift') return 'gondola';
+  if (TOWERS.gondolaTypes.includes(type)) return 'gondola';
   if (type === 'platter' || type === 't-bar' || type === 'j-bar' || type === 'rope_tow') return 'surface';
   if (type === 'magic_carpet') return 'carpet';
   return 'chair';
@@ -162,12 +166,12 @@ export class Lifts implements LiftNetwork<LiftRuntime> {
       return { group, rt: { feature: lift, kind, speed: SPEEDS.carpet, riderDrop: 0, curve: pts, cum, length: cum[cum.length - 1], carriers: null, nCarriers: 0, spacing: 0, offset: 0, shift: 0, lateral: [lx, ly], yaw, upFromA, bottom, top, towerUp: [] } };
     }
 
-    const towerH = kind === 'surface' ? 4.5 : kind === 'gondola' ? 14 : 11;
+    const towerH = kind === 'surface' ? 4.5 : kind === 'gondola' ? TOWERS.gondolaHeight : TOWERS.chairHeight;
     const termH = kind === 'surface' ? 3.6 : 7.5; // cable height at the terminals
-    // towers: OSM pylons (heights from the pipeline), else every 140 m (60 m for surface lifts)
+    // towers: OSM pylons (heights from the pipeline), else every TOWERS.spacing m (140; 60 m for surface lifts)
     let towers = lift.towers;
     if (!towers || towers.length === 0) {
-      const n = Math.max(1, Math.floor(dl / (kind === 'surface' ? 60 : 140)));
+      const n = Math.max(1, Math.floor(dl / (kind === 'surface' ? 60 : TOWERS.spacing)));
       towers = [];
       for (let i = 1; i < n; i++) {
         const t = i / n;

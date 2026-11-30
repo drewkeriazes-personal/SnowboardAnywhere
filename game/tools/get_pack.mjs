@@ -53,15 +53,13 @@ export class LocalPackError extends Error {
 const forceCmd = (slug, extra = '') => `node tools/get_pack.mjs ${slug}${extra} --force`;
 
 /**
- * The pack format this checkout's client reads (PACK_FORMAT in src/pack/format.ts). The Windows launcher has no
- * src/ next to it: tools/package.mjs reads the same line when it bundles the exe and defines SBA_LAUNCHER.packFormat.
+ * The pack format this checkout's client reads (PACK_FORMAT in src/pack/format.ts: `formatVersion` in src/pack/contract.json,
+ * FEAT-421). The Windows launcher has no src/ next to it: tools/package.mjs reads the same value when it bundles the exe and
+ * defines SBA_LAUNCHER.packFormat.
  */
 /* global SBA_LAUNCHER */
-export const PACK_FORMAT = typeof SBA_LAUNCHER !== 'undefined' ? SBA_LAUNCHER.packFormat : (() => {
-  const m = /PACK_FORMAT\s*=\s*(\d+)/.exec(fs.readFileSync(path.join(GAME, 'src', 'pack', 'format.ts'), 'utf8'));
-  if (!m) throw new Error('PACK_FORMAT not found in src/pack/format.ts');
-  return Number(m[1]);
-})();
+export const PACK_FORMAT = typeof SBA_LAUNCHER !== 'undefined' ? SBA_LAUNCHER.packFormat
+  : JSON.parse(fs.readFileSync(path.join(GAME, 'src', 'pack', 'contract.json'), 'utf8')).formatVersion;
 
 const isUrl = (s) => /^https?:\/\//.test(s);
 

@@ -117,5 +117,5 @@ Previous status: `aaa8454` moved `meta.start` to Born Free (15 m below its top, 
 ## Conventions
 
 - Pack coordinates: x east, y north, z up, metres from `meta.origin` (UTM 13N 384300, 4384250 for Vail). three.js: x east, y up, z = -north.
-- Pack format is MapPacker's [`docs/pack-format.md`](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/blob/main/docs/pack-format.md) (FEAT-239). Its Contract section lists the values `src/pack/`, `species.ts` and `treeline.ts` share with the pipeline; a format change lands here first or together with MapPacker's.
+- Pack format is MapPacker's [`docs/pack-format.md`](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/blob/main/docs/pack-format.md) (FEAT-239). Its Contract section lists the values `src/pack/`, `species.ts` and `treeline.ts` share with the pipeline; the shared numbers are `game/src/pack/contract.json`, a copy of MapPacker's `contract/pack-contract.json` (FEAT-421: `node tools/sync_contract.mjs`, and CI fails on a stale copy); a format change lands here first or together with MapPacker's.
 - Fetch lessons (USGS 500s above 1500 px, Overpass flakiness, PowerShell quirks) are in `docs/data/vail-raw-data-inventory.md`, written when the pipeline lived here.
