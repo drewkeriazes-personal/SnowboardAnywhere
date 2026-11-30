@@ -3,6 +3,7 @@ import type { Pack } from '../pack/Pack';
 import type { BuildingFeature } from '../pack/types';
 import type { Collider } from '../sim/Collider';
 import type { Ground } from '../terrain/Terrain';
+import CONTRACT from '../pack/contract.json';
 
 /**
  * Buildings extruded from OSM footprints in features.json. Walls and a snow-covered roof are
@@ -47,8 +48,9 @@ function canopyPosts(pts: number[][]): number[][] {
   if (even.length > 3 && Math.hypot(last[0] - pts[0][0], last[1] - pts[0][1]) < spacing / 2) even.pop();
   return even.length >= 3 ? even : pts;
 }
-/** BUG-024: named buildings bigger than this (m^2) with no height in OSM get a lodge height */
-const BIG_LODGE_M2 = 1500; // keep in step with BIG_LODGE_M2 in MapPacker-SnowboardAnywhere/pipeline/build_pack.py (old packs only)
+/** BUG-024: named buildings bigger than minArea (m^2) with no height in OSM get the lodge height (old packs only): contract.json
+ * `bigLodge`, the rule MapPacker's build_pack.py applies to packs with zMax (FEAT-421) */
+const BIG_LODGE = CONTRACT.bigLodge;
 /** twice the signed shoelace area: positive for a counter-clockwise footprint */
 function signedArea2(pts: number[][]): number {
   let a = 0;
@@ -225,7 +227,7 @@ export class Buildings {
     let height = Math.max(3, b.height || 5);
     // older packs: a big named lodge with only the 5.5 m default is 3 to 4 storeys (Eagle's Nest)
     // packs with zMax already apply this rule in MapPacker's build_pack.py only when OSM has no height, so skip it there
-    if (b.zMax === undefined && b.name && height <= 5.5 && area > BIG_LODGE_M2) height = 12;
+    if (b.zMax === undefined && b.name && height <= 5.5 && area > BIG_LODGE.minArea) height = BIG_LODGE.height;
     // FEAT-071: the pipeline's untagged defaults (5.5 m, or 9 m for hotels and shops) become a height
     // by class and size; heights from building:levels or height tags are kept
     // packs with heightDefault use the flag; older packs fall back to the magic values

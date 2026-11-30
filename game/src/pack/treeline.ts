@@ -1,7 +1,8 @@
 import type { PackMeta } from './types';
+import CONTRACT from './contract.json';
 
-/** Colorado treeline (m), the value tuned on Vail; used when a pack has no measured `treeline` (DATA-021) */
-export const DEFAULT_TREELINE = 3480;
+/** Colorado treeline (m), the value tuned on Vail; used when a pack has no measured `treeline` (DATA-021). contract.json `defaultTreeline` (FEAT-421) */
+export const DEFAULT_TREELINE = CONTRACT.defaultTreeline;
 
 /**
  * The resort's treeline (m): meta.treeline from the pipeline, else Colorado's (older packs, and packs whose box had no

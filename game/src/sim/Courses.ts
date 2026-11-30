@@ -1,5 +1,6 @@
 import type { Pack } from '../pack/Pack';
 import type { Difficulty } from '../pack/types';
+import CONTRACT from '../pack/contract.json';
 
 /**
  * Time-trial courses built from the real piste routes (features.json runs). OSM splits a run
@@ -10,8 +11,8 @@ import type { Difficulty } from '../pack/types';
  * FEAT-232: how long and steep a course must be scales with the resort. A mountain (any named run with
  * 120 m of drop or more) keeps 300 m and 60 m; a small hill takes half its biggest drop, at least 20 m,
  * and five times that in length (Boston Mills: 60 m at most, so 30 m and 150 m).
- * MapPacker-SnowboardAnywhere/pipeline/pack_report.py `course_thresholds` is the same rule (its tests/test_pack_report.py reads these
- * constants from this file).
+ * MapPacker-SnowboardAnywhere/pipeline/pack_report.py `course_thresholds` is the same rule: both read the numbers from contract.json
+ * `course` (FEAT-421).
  */
 export interface Course {
   id: string;
@@ -28,9 +29,8 @@ export interface Course {
 }
 
 const JOIN = 25;
-const MIN_LENGTH = 300; // m, a mountain's course
-const MIN_DROP = 60; // m, a mountain's course
-const MIN_DROP_FLOOR = 20; // m: never a course with less drop, however small the hill
+// m: a mountain's course length and drop, and never a course with less drop than the floor, however small the hill
+const { minLength: MIN_LENGTH, minDrop: MIN_DROP, minDropFloor: MIN_DROP_FLOOR } = CONTRACT.course;
 const LENGTH_PER_DROP = MIN_LENGTH / MIN_DROP;
 const CHECK_SPACING = 150;
 

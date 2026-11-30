@@ -1,4 +1,5 @@
 import { SPECIES, hash01 } from './species';
+import CONTRACT from '../../pack/contract.json';
 
 /**
  * FEAT-298: crown width by openness. A tree with open ground round it grows wide, one in a crowd tall and narrow.
@@ -25,8 +26,8 @@ export interface CrownWidthsMeta {
   crownArea?: number;
 }
 
-/** B of a stand image's lower half: the width factor x WIDTH_STEP (0 = none, factor 1) */
-export const WIDTH_STEP = 100;
+/** B of a stand image's lower half: the width factor x WIDTH_STEP (0 = none, factor 1); contract.json `widthStep` (FEAT-421) */
+export const WIDTH_STEP = CONTRACT.widthStep;
 /** the stem's own width draw (hash salt) */
 const S_WIDTH = 29;
 
