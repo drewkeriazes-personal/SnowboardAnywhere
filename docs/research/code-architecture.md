@@ -4,6 +4,11 @@ Card: FEAT-390, [SnowboardAnywhere#871](https://github.com/drewkeriazes-personal
 
 Status: **draft for Drew's review.** Nothing in either repo changes until Drew approves. The rules below are a proposal; once agreed they go into both repos' `CLAUDE.md` and the `lean` skill (step 2 of the card), and the plan is built PR by PR under FEAT-391.
 
+**Unity port (added 2026-11-30).** This survey was written on 2026-11-25, before the game's port to Unity (EPIC-19, [#882](https://github.com/drewkeriazes-personal/SnowboardAnywhere/issues/882), continued in [#906](https://github.com/drewkeriazes-personal/SnowboardAnywhere/issues/906)); the TS game now takes fixes only (the port plan's D8). FEAT-391 is split three ways:
+- **Game plan (G1 to G21): backburner.** It stays here as the plan if the TS game moves forward again ([#872](https://github.com/drewkeriazes-personal/SnowboardAnywhere/issues/872)); nothing in it is scheduled while the port runs.
+- **Pipeline plan (P1 to P17, and P11 from FEAT-389): active**, under MapPacker's FEAT-391 (MapPacker-SnowboardAnywhere#260).
+- **The rules carry to C#** through FEAT-513 ([SnowboardAnywhere_Unity#180](https://github.com/drewkeriazes-personal/SnowboardAnywhere_Unity/issues/180)). The same findings measured in the C# port (card ids in comments, copied helpers, long lines) are on that card, and FEAT-514 (Unity#181) merges its copied helpers.
+
 Surveyed: game `origin/main` at `ce9bb75`, MapPacker `origin/main` at `c72be69` (2026-11-25).
 
 ## Proposed rules (step 2, for Drew to agree)
@@ -211,7 +216,7 @@ pipeline/
 tools/ci/       could split into build/ and checks/ later; at 15 files it can stay flat
 ```
 
-The inside of `build_pack.py` (its stage modules, the stage interface and the order, including whether the traffic map moves earlier) belongs to **FEAT-389**: [`docs/research/build-order.md` > Q5](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/blob/96db0c0f343df1151963a2ff0f5f7d1d853faf18/docs/research/build-order.md#q5-split-build_packpy-into-stage-modules) in [MapPacker-SnowboardAnywhere#263](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/pull/263). This layout gives it a home, `building/stages/`, and the `shared/` modules it can import.
+The inside of `build_pack.py` (its stage modules, the stage interface and the order, including whether the traffic map moves earlier) belongs to **FEAT-389**: [`docs/research/build-order.md` > Q5](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/blob/65b8a7b2aeee8f57c59c78e4834de17ae43a3930/docs/research/build-order.md#q5-split-build_packpy-into-stage-modules) in [MapPacker-SnowboardAnywhere#263](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/pull/263). This layout gives it a home, `building/stages/`, and the `shared/` modules it can import.
 
 ### Reconciled with FEAT-389
 
@@ -293,7 +298,7 @@ Two PRs in the same area go in order; PRs in different areas can run in parallel
 | P8 | split | `pack_report.py` | `checks/pack_report/`: readers to `shared/packread`, run geometry, tree density, one module per checklist group, `Report` as the table | `pack_report.py packs/vail` byte-identical report |
 | P9 | split | `gen_content.py` | `content/`: `start`, `shots`, `files` | Vail's start and menu shots byte-identical |
 | P10 | split + move | `publishing/` | `publish_pack`, `publish_check`, `publish_merge` (the pure decision apart from the GitHub calls), `release_zip`, `releases` | pytest (`test_publish_merge.py` covers the decision) |
-| P11 | split | `build_pack.py` | P11.0 deletes the dead `piste_polys` and `snowfield` (proof as a move). P11.1 to P11.7 are [FEAT-389's "PRs in order"](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/blob/96db0c0f343df1151963a2ff0f5f7d1d853faf18/docs/research/build-order.md#prs-in-order-p111-to-p117-each-a-pure-move-feat-391), in its order, into `building/stages/` ([reconciled above](#reconciled-with-feat-389)). P11.8 swaps the hand-written `del`s for the runner's freeing by declaration: not a move, proved by the same key and a Vail build's peak memory against `main`'s | as FEAT-389 gives per PR; stage 8's PR also compares `trees/`, `stands/`, `shrubs/`, `rocks/` |
+| P11 | split | `build_pack.py` | P11.0 deletes the dead `piste_polys` and `snowfield` (proof as a move). P11.1 to P11.7 are [FEAT-389's "PRs in order"](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/blob/65b8a7b2aeee8f57c59c78e4834de17ae43a3930/docs/research/build-order.md#prs-in-order-p111-to-p117-each-a-pure-move-feat-391), in its order, into `building/stages/` ([reconciled above](#reconciled-with-feat-389)). P11.8 swaps the hand-written `del`s for the runner's freeing by declaration: not a move, proved by the same key and a Vail build's peak memory against `main`'s | as FEAT-389 gives per PR; stage 8's PR also compares `trees/`, `stands/`, `shrubs/`, `rocks/` |
 | P12 to P17 | comment pass | one per package: `forest/`, `routes/`, `planning/`, `checks/` with `content/`, `publishing/` with `running/` and `tools/ci/`, then `building/` (P17, after P11: `build_pack.py`'s 116 card ids move with the stages); module docstrings over 6 lines moved to `docs/` first | rule 13 (AST) |
 
 ### Order across both repos
