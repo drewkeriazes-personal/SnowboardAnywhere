@@ -1,6 +1,7 @@
 // A PNG decoder for the pack tiles in Node (FEAT-398): 8-bit greyscale, RGB or RGBA, not interlaced, the only kinds
 // the pipeline writes. Returns { width, height, data } with RGBA bytes, grey copied into R, G and B and alpha 255
 // where the image has none, as a browser decodes it.
+import fs from 'node:fs';
 import zlib from 'node:zlib';
 
 const CHANNELS = { 0: 1, 2: 3, 6: 4 };
@@ -38,4 +39,21 @@ export function decodePng(buf) {
     data[i * 4 + 3] = ch === 4 ? px[j + 3] : 255;
   }
   return { width, height, data };
+}
+
+/** FEAT-398 / FEAT-408: Pack's browser loaders in Node: file reads for fetch, this decoder for createImageBitmap and the
+ *  2D canvas (no WebGL, so MaskSet takes the canvas path), giving the exact bytes the game's WebGL decode returns */
+export function installPackLoaders() {
+  globalThis.fetch = async (url) => {
+    const p = String(url);
+    return fs.existsSync(p) ? new Response(fs.readFileSync(p)) : new Response(null, { status: 404 });
+  };
+  globalThis.createImageBitmap = async (blob) => ({ ...decodePng(Buffer.from(await blob.arrayBuffer())), close() {} });
+  globalThis.OffscreenCanvas = class {
+    getContext(kind) {
+      if (kind !== '2d') return null;
+      let px = null;
+      return { drawImage: (bmp) => { px = bmp.data; }, getImageData: () => ({ data: px }) };
+    }
+  };
 }
