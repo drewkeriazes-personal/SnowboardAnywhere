@@ -11,6 +11,7 @@ import { CATEGORIES, HELD_FIELDS, SECTIONS, descOf, optsOf, presetLine, rowsOf, 
 import { LoadingScreen } from './Loading';
 import { launcherBrowser } from './LauncherBrowser';
 import { builtDataBytes, builtDataChanged, clearBuiltData } from '../core/builtData';
+import { downloadSaves } from '../core/saveExport';
 
 /**
  * FEAT-128 settings screen (layout B): full screen, categories on the left, rows of label and control in
@@ -57,6 +58,8 @@ class SettingsOverlay {
   private rumbleMsg = '';
   /** FEAT-377: how much the Keep built resort data setting holds */
   private builtMsg = '';
+  /** FEAT-417: how many saves the last export held */
+  private exportMsg = '';
   private showBuiltSize(): void {
     void builtDataBytes().then((b) => { this.builtMsg = b ? `${(b / 1048576).toFixed(1)} MB saved` : 'Nothing saved'; this.fillAll(); });
   }
@@ -267,6 +270,7 @@ class SettingsOverlay {
         st.textContent = r.id === 'hid' ? (dualSense.status || (dualSense.connected ? 'Connected' : 'Not connected')) : r.id === 'rumble-test' ? this.rumbleMsg
           : r.id === 'launcherOther' ? launcherBrowser.status
           : r.id === 'built-clear' ? this.builtMsg
+          : r.id === 'saves-export' ? this.exportMsg
           : r.id === 'gfx-apply' ? (this.applying ? 'Applying...' : pending ? `${pending} ${pending === 1 ? 'change' : 'changes'} waiting` : 'Nothing to apply') : '';
         if (r.id === 'gfx-apply') { b.disabled = !pending || this.applying; b.classList.toggle('primary', !!pending); }
         return;
@@ -395,6 +399,7 @@ class SettingsOverlay {
     else if (a === 'gfx-apply') void this.apply();
     else if (a === 'launcher-other') void launcherBrowser.other();
     else if (a === 'built-clear') void clearBuiltData().then(() => this.showBuiltSize());
+    else if (a === 'saves-export') { const n = downloadSaves(); this.exportMsg = `${n} ${n === 1 ? 'save' : 'saves'} exported`; this.fillAll(); }
   }
 
   // ---------------------------------------------------------------- reset
