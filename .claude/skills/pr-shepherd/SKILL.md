@@ -1,6 +1,6 @@
 ---
 name: pr-shepherd
-description: Keep every open PR in the game repo and MapPacker mergeable while Drew merges them one after another. Sends a background agent to each PR with a problem (merge conflicts with main, failing checks), then watches main and sends agents again whenever a merge leaves a still-open PR conflicting. Use when Drew says "shepherd the PRs", "keep the PRs mergeable", "resolve conflicts as I merge", "babysit the open PRs" or calls /pr-shepherd.
+description: Keep every open PR in the game repo and MapPacker mergeable while Drew merges them one after another. Batches conflict-only PRs into one verify and merge when many are queued. Sends a background agent to each PR with a problem (merge conflicts with main, failing checks), then watches main and sends agents again whenever a merge leaves a still-open PR conflicting. Use when Drew says "shepherd the PRs", "keep the PRs mergeable", "resolve conflicts as I merge", "babysit the open PRs" or calls /pr-shepherd.
 ---
 
 # PR shepherd (FEAT-324, FEAT-326)
@@ -31,6 +31,21 @@ What to expect (first live run, 2026-11-16): Drew merged 13 PRs in about 20 minu
 Report each event in a line or two: "#704 conflict after #702 merged; agent resolving", "#689 pushed a1b2c3d, mergeable". Relay anything an agent couldn't settle as a question for Drew. Don't repeat an agent's whole report; the files and how both sides were kept is enough.
 
 Don't touch either main checkout (other sessions keep uncommitted work there), and leave `spotify-private` alone (CLAUDE.md: Drew merges it himself).
+
+## Batch verify and merge (FEAT-493)
+
+Merging one PR at a time, with a full check and a fresh agent sync after each merge, is slow and token-heavy when most open PRs only need conflict-only syncs: every merge sets off another round of developer-guide, usings and appended-list conflicts, and each round buys no extra safety. In the Unity port's merge day (Nov 30, 2026), three PRs that would have taken about 25 minutes and three sync rounds one by one went in with one 8-minute check.
+
+**Prompt Drew** to switch to batch mode, without waiting for him to ask, when 4 or more PRs are queued and most of the recent agent pushes were conflict-only. One line: "N PRs queued, mostly conflict churn; batch them? Logic PRs keep their own review."
+
+**The rule:**
+1. **Split the queue.** A *logic* PR changed behaviour beyond the conflict markers: new logic, a fix for a failed check, or a hand merge that rewrote code (the agent says so in its report, step 7). A *sync* PR only resolved markers in docs, usings, appended lists or other mechanical spots.
+2. **Logic PRs keep one fresh review** of their current head: one dispatched run (`gh workflow run pr-review.yml -f pr_number=N`), started in parallel with the batch check so it adds no wait. A blocking finding takes that PR out of the batch and goes to its agent. Risky logic (a rewrite of a shared entry point, or a fix found by a failing test) can also be tested on its own first.
+3. **Build the batch** in one verify worktree: detach at `origin/main`, then merge each PR's head sha in dependency order (bases first). If a PR conflicts with one already in the batch, drop it. Its agent does one main merge after the batch lands, and it goes into the next batch.
+4. **Check the batch once**, with the full checks a single PR would get. **SA**: `npx tsc --noEmit` and the checks the PRs touch. **Unity**: every `dotnet test` project, the batchmode compile with no `error CS` and no `Shader error in`, and `node tools/unity_tests.mjs` with 0 failed and 0 skipped. **MP**: `pytest pipeline/tests`. Add the repo's own guards too (for example the Unity port's SnowDeform count and C#-vs-TS port scan).
+5. **All green:** `git fetch origin` first. `--match-head-commit` pins each PR's head but not `main`, so if `origin/main` moved since step 3 (Drew merged something by hand), the merged result would be a combination nobody tested: rebuild the batch on the new tip and check again. A docs-only move can be merged into the verify worktree without a recheck; say so in the report. Then merge each PR on GitHub in the batch order with `gh pr merge N --merge --match-head-commit <tested sha>`, waiting for `MERGEABLE` between merges, and confirm `main` is still the tested tip before each one (`git ls-remote origin refs/heads/main`). A PR whose head moved since the check drops to the next batch.
+6. **Red:** find the PR that broke it (run the failing test with half the batch, or with each suspect alone), send that PR to its agent with the error, and merge the rest as a smaller batch.
+7. **Reviews:** a blocking finding already posted on any PR still blocks it (free to check). Nits and non-blocking threads wait for one review-and-fix pass after the queue drains, not a round per PR. Leave `review-loop` labels alone: they pause automatic reviews, which is what batch mode wants.
 
 ## Agent brief
 
