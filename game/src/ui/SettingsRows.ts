@@ -120,6 +120,10 @@ export const SECTIONS: Section[] = [
       desc: 'Reach the base to escape, or ride endless: a second monster joins at 3 minutes.' },
     { kind: 'toggle', id: 'outrun.gentle', label: 'Outrun gentle', ...outrun('gentle'), desc: 'When it catches you, you are swallowed whole: no rip.' },
   ] },
+  { cat: 'gameplay', title: 'Saves', rows: [
+    { kind: 'action', id: 'saves-export', label: 'Export saves', button: 'Export', action: 'saves-export',
+      desc: 'Downloads one JSON file with every time trial best and ghost, Outrun and press best, run record, the totals for today, favorite resort and saved start in this browser, for the Unity version of the game to import.' },
+  ] },
 
   { cat: 'controls', title: 'Keyboard', rows: [
     { kind: 'info', id: 'keys-help', label: 'Rebinding', desc: 'Select a slot, then press a key (or the right mouse button). Esc cancels, Delete clears the slot. A slot in red shares its key with another action.' },
