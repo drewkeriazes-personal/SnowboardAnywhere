@@ -11,27 +11,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { GAME, PACKS } from './paths.mjs';
-import { decodePng } from './png.mjs';
+import { installPackLoaders } from './png.mjs';
 
 const OUT = path.join(GAME, 'tools', 'fixtures', 'traces');
 const FORMAT = 1;
 
 // ---------------------------------------------------------------- the pack loaders, in Node
-// Pack reads files with fetch and decodes tiles with createImageBitmap and a canvas; these stand in for them with
-// the exact bytes (as the game's WebGL decode returns them: no premultiplying)
-globalThis.fetch = async (url) => {
-  const p = String(url);
-  return fs.existsSync(p) ? new Response(fs.readFileSync(p)) : new Response(null, { status: 404 });
-};
-globalThis.createImageBitmap = async (blob) => ({ ...decodePng(Buffer.from(await blob.arrayBuffer())), close() {} });
-globalThis.OffscreenCanvas = class {
-  constructor(w, h) { this.w = w; this.h = h; }
-  getContext(kind) {
-    if (kind !== '2d') return null; // no WebGL: MaskSet takes the canvas path
-    let px = null;
-    return { drawImage: (bmp) => { px = bmp.data; }, getImageData: () => ({ data: px }) };
-  }
-};
+installPackLoaders();
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trace-'));
 const bundle = path.join(dir, 'sim.mjs');
