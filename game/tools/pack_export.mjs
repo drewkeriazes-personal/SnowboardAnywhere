@@ -2,7 +2,9 @@
 // mountain in Node the way trace_record.mjs does (every tile of every height set and mask) and writes, as JSON:
 // 10,000 seeded groundHeight samples (tree lines off and moguls at 0, so the DEM through the fine to far fallback
 // chain) spread so every height set answers some, mask samples, the tree, shrub and rock record counts and the
-// feature counts. Same pack, same file: run it twice and git shows no change.
+// feature counts. FEAT-474 (Unity U-21): ground normals (the DEM's, as above), height(x, y, res) and finestRes at the
+// chunk resolutions, the cover levels' and canopy grid's samples and a summary of the baked tree lines. Same pack,
+// same file: run it twice and git shows no change.
 // node tools/pack_export.mjs   (needs packs/synth: npm run get synth; writes tools/fixtures/pack/synth.json)
 import { build } from 'esbuild';
 import fs from 'node:fs';
@@ -34,15 +36,19 @@ const sets = [...pack.sets, ...Object.values(masks)].filter(Boolean);
 for (const s of sets) s.request(-1e9, -1e9, 1e9, 1e9);
 while (sets.some((s) => s.inFlight > 0)) await new Promise((r) => setTimeout(r, 5));
 for (const s of sets) if (!s.request(-1e9, -1e9, 1e9, 1e9)) throw new Error(`a tile of ${s.baseUrl} did not load`);
+await pack.cover.ready;
+for (let i = 0; !pack.canopy.loaded; i++) { if (i > 400) throw new Error('canopy.png did not load'); await new Promise((r) => setTimeout(r, 5)); }
+if (!pack.cover.levels.every((l) => l.loaded)) throw new Error('a cover level did not load');
 
-// mulberry32: the points only need to be the same every run
-let seed = 402;
-const rand = () => {
+// mulberry32: the points only need to be the same every run (FEAT-474's sections draw from their own, so the FEAT-408
+// points stay put)
+const mulberry32 = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
+let rand = mulberry32(402);
 const names = ['fine', 'coarse', 'mid', 'far'];
 const named = names.map((n) => pack[n]).filter(Boolean);
 const box = (s, pad = 0) => [s.meta.minX - pad, s.meta.minY - pad, s.meta.maxX + pad, s.meta.maxY + pad];
@@ -79,6 +85,45 @@ const sample = ([x, y]) => {
   return [x, y, h, answer(x, y)];
 };
 const heights = points.map(sample);
+
+// FEAT-474, with every tile still loaded: normals, height by chunk resolution, cover, canopy
+const mainRand = rand;
+rand = mulberry32(410);
+const readPts = [];
+const addRead = (n, f) => { for (let i = 0; i < n; i++) readPts.push(f()); };
+addRead(600, () => pick(box(pack.fine)));
+addRead(200, () => edge(pack.fine, 6));
+addRead(100, () => pick(box(pack.mid), box(pack.fine)));
+addRead(50, () => edge(pack.mid, 40));
+addRead(50, () => pick(box(pack.far), box(pack.mid)));
+const RES = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048];
+const nrm = [0, 0, 1];
+const reads = readPts.map(([x, y]) => {
+  pack.groundNormal(x, y, nrm);
+  return [x, y, nrm[0], nrm[1], nrm[2], pack.finestRes(x, y), ...RES.map((r) => pack.height(x, y, r)), ...RES.map((r) => pack.finestRes(x, y, r))];
+});
+const cover = pack.cover, cb = cover.levels.map((l) => l.rect).reduce((a, r) => [Math.min(a[0], r[0]), Math.min(a[1], r[1]), Math.max(a[2], r[2]), Math.max(a[3], r[3])]);
+const ct = [0, 0, 0, 0], cr = pack.canopy.rect;
+const coverSamples = [], canopySamples = [];
+for (let i = 0; i < 1000; i++) {
+  const [x, y] = pick([cb[0] - 200, cb[1] - 200, cb[2] + 200, cb[3] + 200]);
+  const cov = cover.sample(x, y, ct);
+  coverSamples.push([x, y, cov, ...ct]);
+}
+for (let i = 0; i < 1000; i++) {
+  const [x, y] = pick([cr[0] - 50, cr[1] - 50, cr[2] + 50, cr[3] + 50]);
+  canopySamples.push([x, y, pack.canopyAt(x, y)]);
+}
+const baked = JSON.parse(fs.readFileSync(`${base}/${pack.meta.treeLines.file}`, 'utf8'));
+const sums = [0, 0, 0, 0];
+let linePoints = 0, opens = 0, openSum = 0;
+for (const l of baked.lines) {
+  for (let i = 0; i < l.p.length; i++) sums[i % 4] += l.p[i];
+  linePoints += l.p.length / 4;
+  if (l.open !== undefined) { opens++; openSum += l.open; }
+}
+const treeLines = { version: baked.version, step: baked.step, lines: baked.lines.length, points: linePoints, sums, opens, openSum };
+rand = mainRand;
 
 // streaming: every other fine tile and two corner mid tiles not loaded (HeightSet keys tiles ty * 4096 + tx)
 const dropped = { fine: [], mid: [[0, 0], [pack.mid.meta.tilesX - 1, pack.mid.meta.tilesY - 1]] };
@@ -119,10 +164,14 @@ const out = {
   format: FORMAT, pack: 'synth', build: pack.meta.build, seed: 402,
   groundHeight: { note: 'tree lines off, moguls 0: the DEM through the fine to far fallback chain', fields: ['x', 'y', 'h', 'set'], sets: pack.sets.map((s) => names[named.indexOf(s)]), bySet, samples: heights, streaming: { dropped, samples: streaming } },
   masks: { samples: maskSamples },
+  reads: { note: 'tree lines off, moguls 0: groundNormal is the DEM central difference', res: RES, fields: ['x', 'y', 'nx', 'ny', 'nz', 'finestRes', 'height at each res', 'finestRes at each res'], samples: reads },
+  cover: { fields: ['x', 'y', 'coverage', 'forest', 'canopyHeight', 'rock', 'builtUp'], samples: coverSamples },
+  canopy: { fields: ['x', 'y', 'canopy'], samples: canopySamples },
+  treeLines,
   records, features,
 };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 const text = `${JSON.stringify(out)}\n`;
 fs.writeFileSync(OUT, text);
-console.log(`${path.relative(GAME, OUT)}: ${heights.length + streaming.length} heights (${Object.entries(bySet).map(([k, v]) => `${k} ${v}`).join(', ')}), ${maskSamples.length} mask samples, ${records.trees.records} trees, ${features.runs} runs, ${(text.length / 1024).toFixed(0)} KB`);
+console.log(`${path.relative(GAME, OUT)}: ${heights.length + streaming.length} heights (${Object.entries(bySet).map(([k, v]) => `${k} ${v}`).join(', ')}), ${maskSamples.length} mask samples, ${reads.length} normal and height reads, ${coverSamples.length} cover and ${canopySamples.length} canopy samples, ${treeLines.lines} tree lines, ${records.trees.records} trees, ${features.runs} runs, ${(text.length / 1024).toFixed(0)} KB`);
 fs.rmSync(dir, { recursive: true, force: true });
