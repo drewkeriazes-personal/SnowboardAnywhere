@@ -11,6 +11,7 @@
 - Do not assert Bonvo internals from memory; the verified capture is in the plan doc.
 - No em dashes in prose.
 - Commit messages: plain, no `Co-Authored-By` or session-link trailers. Commits are authored as Drew.
+- TS and Unity cards: a general new idea gets a card in the Unity repo, a TS-only one stays here with `ts-only`, and one wanted in both games is two linked cards (`docs/BOARD.md` > TS cards and Unity cards).
 - Parallel sessions: one git worktree and branch per card (`issue-<number>-<slug>`), land through a PR, never commit in another session's checkout or push to `main` directly. Details in `docs/BOARD.md` > Parallel sessions.
 - Dev servers on demand (FEAT-174): start a Vite dev server only when a check needs one or the change is ready for Drew to test, never at the start of a session. One per worktree, on a free port with `--strictPort`; give Drew the URL. Stop it when Drew is done testing or the PR merges, and before removing the worktree. Headless checks (`shoot.mjs`, the `*check.mjs` tools) start and stop their own server, so they need none. The `threejs-devtools` MCP is off by default (`.claude/settings.json`); turn it on in `/mcp` only for a scene-inspection session.
 - Docs-first PRs (BUG-089): when a PR's first push is docs only, open it as a draft and mark it ready once the code is in, so the reviewer sees the whole diff. Cloud sessions mark it ready through REST, not `gh pr ready`; see `docs/BOARD.md` rule 2.

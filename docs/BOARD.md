@@ -8,6 +8,14 @@ The kanban lives in GitHub Projects: https://github.com/users/drewkeriazes/proje
 
 A card goes in the repo whose PR closes it. A PR here that finishes a MapPacker card says `Fixes drewkeriazes-personal/MapPacker-SnowboardAnywhere#<n>`. Card ids (`FEAT-222`) are one sequence across every repo, so the issue number alone is ambiguous: write `MapPacker-SnowboardAnywhere#<n>` for the other repo.
 
+## TS cards and Unity cards (FEAT-516)
+
+The Unity port (SnowboardAnywhere_Unity) builds the game's new features from here on (D8), and this repo stays playable so the TS game can move forward again. Each idea gets a card in each game that will build it:
+- **A new general idea** (a feature, content or a design a player would see in either game) goes in the Unity repo. Add a card here only if the TS game will build it too.
+- **A TS-only idea** (browser, three.js, WebGPU, Vite, `npm run get`, the launcher, a hosted page, TS tooling) goes here with the label `ts-only`.
+- **A feature or bug wanted in both** is two cards with their own ids, linked both ways. Each holds only its own game's implementation; the story, constants and sources are on both.
+- **The open cards on Nov 30, 2026** were sorted once in the Unity repo's `docs/ts-backlog-split.md`. A card here with a Unity card has the label `ported: unity` and a comment linking it; its body is left as it was, so it still describes the TS work. The Unity cards sit under Unity twins of this repo's area epics (EPIC-20 on).
+
 ## How it works
 
 - Card ids stay in the issue title (`FEAT-013: Roads drawn as draped ribbons`). Tell Claude "build FEAT-013" or "work on #8"; either works.
