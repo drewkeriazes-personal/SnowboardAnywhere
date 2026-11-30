@@ -28,7 +28,7 @@ const MIN_VERT = 60;
 const STOP_END = 4;
 /** a mapped run line within this distance (m) is the run you're on */
 const RUN_NEAR = 25;
-const DAY_KEY = 'session-day', PB_KEY = 'run-pbs';
+export const DAY_KEY = 'session-day', PB_KEY = 'run-pbs';
 
 interface RunLine { name: string; pts: number[][]; x0: number; y0: number; x1: number; y1: number }
 
