@@ -8,11 +8,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { GAME, REPO } from './paths.mjs';
-import { RESORTS_REPO } from './get_pack.mjs';
 
 const OURS = path.join(GAME, 'src', 'pack', 'contract.json');
 const REL = 'contract/pack-contract.json';
-const MAIN_URL = `https://raw.githubusercontent.com/${RESORTS_REPO}/main/${REL}`;
+const MAIN_URL = `https://raw.githubusercontent.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/main/${REL}`;
 
 async function source(args) {
   const i = args.indexOf('--from');

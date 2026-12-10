@@ -45,8 +45,9 @@ Signing in is optional and changes nothing about riding: the game starts as a gu
 
 ### Getting a resort
 
-Resort packs are not in this repo. Published ones (Vail, Breckenridge, Big Sky) are release downloads in
-[MapPacker-SnowboardAnywhere](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere):
+Resort packs are not in this repo. Published ones (Vail, Breckenridge, Big Sky and more) are built in
+[MapPacker-SnowboardAnywhere](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere) and downloaded from
+the public [releases](https://github.com/drewkeriazes/releases) repo:
 
 ```
 cd game
