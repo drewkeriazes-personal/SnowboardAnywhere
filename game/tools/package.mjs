@@ -6,6 +6,7 @@
 //   game/                   the built game (dist/)
 //   packs/                  empty: the first launch downloads Vail into it, Change resort > Download the rest
 //   README.txt              how to start it, and the SmartScreen note
+//   THIRD-PARTY-NOTICES.txt the licences of the bundled npm packages and of Node.js (FEAT-650)
 // FEAT-319: on a Mac (Apple Silicon) it makes game/release/SnowboardAnywhere-mac.zip instead, the same layout in a
 // SnowboardAnywhere-mac/ folder with the launcher as a bare binary `SnowboardAnywhere` (ad hoc signed, exec bit kept).
 // The launcher is a copy of the node binary running this, so each zip is built on its own OS: Windows or an arm64 Mac.
@@ -17,6 +18,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { PACK_FORMAT } from './get_pack.mjs';
 import { GAME } from './paths.mjs';
+import { collectBundled, writeNotices } from './third_party_notices.mjs';
 
 const args = process.argv.slice(2);
 const vi = args.indexOf('--version');
@@ -44,20 +46,22 @@ fs.mkdirSync(path.join(STAGE, 'packs'), { recursive: true });
 console.log(`Building the game ${version} into release/SnowboardAnywhere-${OS}/game/ ...`);
 process.env.VITE_HOSTED = '1';
 process.env.VITE_GAME_VERSION = version;
+const bundled = new Set(); // every module the game and the launcher bundle, for THIRD-PARTY-NOTICES.txt
 const { build } = await import('vite');
-await build({ root: GAME, configFile: path.join(GAME, 'vite.config.ts'), logLevel: 'warn', build: { outDir: path.join(STAGE, 'game'), emptyOutDir: true } });
+await build({ root: GAME, configFile: path.join(GAME, 'vite.config.ts'), logLevel: 'warn', plugins: [collectBundled(bundled)], build: { outDir: path.join(STAGE, 'game'), emptyOutDir: true } });
 
 // 2. the launcher as one CommonJS file (a SEA's main script is CommonJS and can require only Node's own modules)
 console.log('Bundling the launcher ...');
 const esbuild = await import('esbuild');
 const bundle = path.join(WORK, 'launcher.cjs');
-await esbuild.build({
-  entryPoints: [path.join(GAME, 'tools', 'launcher.mjs')], outfile: bundle, bundle: true, platform: 'node', format: 'cjs', target: 'node22',
+const { metafile } = await esbuild.build({
+  metafile: true, entryPoints: [path.join(GAME, 'tools', 'launcher.mjs')], outfile: bundle, bundle: true, platform: 'node', format: 'cjs', target: 'node22',
   // paths.mjs and get_pack.mjs read this instead of the repo's folders and src/pack/contract.json
   define: { SBA_LAUNCHER: JSON.stringify({ version, packFormat: PACK_FORMAT }) },
   logOverride: { 'empty-import-meta': 'silent' }, // import.meta.url is only read outside the launcher
   logLevel: 'warning',
 });
+for (const input of Object.keys(metafile.inputs)) bundled.add(input);
 
 // 3. the exe: the SEA blob injected into a copy of this node.exe, its Node.js signature removed first (the injection
 // breaks it anyway, and a broken signature looks worse to antivirus than none). On a Mac the same into a copy of this
@@ -82,13 +86,15 @@ if (MAC) {
 const said = execFileSync(EXE, ['--version'], { encoding: 'utf8' }).trim();
 if (said !== version) throw new Error(`the exe says ${said}, not ${version}`);
 
-// 4. README.txt (Notepad line ends on Windows)
+// 4. README.txt and THIRD-PARTY-NOTICES.txt (Notepad line ends on Windows)
 fs.writeFileSync(path.join(STAGE, 'README.txt'), MAC ? [
   `SnowboardAnywhere ${version} for Mac (Apple Silicon)`,
   '',
   '1. Double-click SnowboardAnywhere. The first time, a Terminal window downloads Vail (about 270 MB, a few minutes); later it starts straight away.',
   '2. The game opens in your browser on the main menu: Ride. More resorts: Change resort > Download (kept in the packs folder).',
   '3. Close the Terminal window to quit (click Terminate if it asks).',
+  '',
+  'THIRD-PARTY-NOTICES.txt holds the licences of the open source software inside.',
   '',
   'The first double-click says Apple "cannot verify" SnowboardAnywhere: it is not signed by an Apple developer (that costs money).',
   'Click Done, then open System Settings > Privacy & Security, scroll down to "SnowboardAnywhere was blocked" and click',
@@ -108,7 +114,13 @@ fs.writeFileSync(path.join(STAGE, 'README.txt'), MAC ? [
   'Windows may say "Windows protected your PC" the first time: the exe is not code-signed (that costs money).',
   'Click More info, then Run anyway.',
   '',
+  'THIRD-PARTY-NOTICES.txt holds the licences of the open source software inside.',
+  '',
 ].join('\r\n'));
+const notices = path.join(STAGE, 'THIRD-PARTY-NOTICES.txt');
+const named = await writeNotices(notices, bundled, version, MAC ? '\n' : '\r\n');
+if (!/^three \d/m.test(fs.readFileSync(notices, 'utf8'))) throw new Error(`THIRD-PARTY-NOTICES.txt does not name three.js (${named} packages)`);
+console.log(`THIRD-PARTY-NOTICES.txt: ${named} packages and Node.js ${process.version}`);
 
 // 5. the zip. On a Mac ditto, which keeps the launcher's exec bit (zipDir writes no unix modes, so it would unzip as
 // a plain file Finder won't run), in a SnowboardAnywhere-mac/ folder; no extended attributes or resource forks (the
