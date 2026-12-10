@@ -172,6 +172,8 @@ jobs:
     needs: [version, build]
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
+    # FEAT-641 follow-up: the releases App's key is an environment secret, readable only by runs on main
+    environment: releases
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
