@@ -1,6 +1,6 @@
 // FEAT-222 `npm run get <slug>` (node tools/get_pack.mjs <slug> [--force] [--sha256] [--catalog <url|file>] | --list):
-// download a published resort pack into packs/<slug>. Reads catalog.json from the resorts repo
-// (drewkeriazes-personal/MapPacker-SnowboardAnywhere, written by MapPacker-SnowboardAnywhere/pipeline/publish_pack.py), downloads the release zip in
+// download a published resort pack into packs/<slug>. Reads catalog.json from the public releases repo (FEAT-642:
+// drewkeriazes/releases, which mirrors every pack MapPacker-SnowboardAnywhere/pipeline/publish_pack.py publishes), downloads the release zip in
 // Node (GitHub release assets send no CORS headers, so the page can't), checks its sha256 and pack format against
 // this game's, unzips it next to packs/<slug> and swaps it in, then rewrites packs/index.json.
 // The dev and host servers (vite.config.ts /__packs/*) call getPack() for the resort picker's Download button.
@@ -26,11 +26,13 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { GAME, PACKS } from './paths.mjs';
 
-export const RESORTS_REPO = 'drewkeriazes-personal/MapPacker-SnowboardAnywhere';
+/** FEAT-642: MapPacker builds and publishes the packs; this public repo mirrors them and the catalog, so the game reads it */
+const RELEASES_REPO = 'drewkeriazes/releases';
+const CATALOG_PATH = 'snowboardanywhere/catalog.json';
 /** The raw file on main: the fallback, and what CI's synth-pack job reads. GitHub's CDN caches it for 5 minutes. */
-export const CATALOG_URL = `https://raw.githubusercontent.com/${RESORTS_REPO}/main/catalog.json`;
+export const CATALOG_URL = `https://raw.githubusercontent.com/${RELEASES_REPO}/main/${CATALOG_PATH}`;
 /** BUG-096: the same file through the contents API, which reads main as it is now (one unauthenticated API call). */
-export const CATALOG_API = `https://api.github.com/repos/${RESORTS_REPO}/contents/catalog.json`;
+export const CATALOG_API = `https://api.github.com/repos/${RELEASES_REPO}/contents/${CATALOG_PATH}`;
 export const SLUG = /^[a-z0-9][a-z0-9_-]*$/;
 const MARKER = '.catalog.json';
 const FROM_MARKER = '.from.json'; // FEAT-242: a pack copied in with --from: { from, build, copied }
@@ -64,7 +66,7 @@ export const PACK_FORMAT = typeof SBA_LAUNCHER !== 'undefined' ? SBA_LAUNCHER.pa
 const isUrl = (s) => /^https?:\/\//.test(s);
 
 /**
- * catalog.json from the resorts repo, or from `src` (SA_CATALOG or --catalog: a URL or a file path, read as is).
+ * catalog.json from the releases repo, or from `src` (SA_CATALOG or --catalog: a URL or a file path, read as is).
  * BUG-096: by default through CATALOG_API, so a pack publish_pack.py released a minute ago is in it: the raw URL is
  * cached by GitHub's CDN (max-age=300) and can name the previous release for up to 5 minutes. Any API failure (the
  * 60 an hour unauthenticated limit answers 403 or 429, offline, an answer that is not a catalog) falls back to the
