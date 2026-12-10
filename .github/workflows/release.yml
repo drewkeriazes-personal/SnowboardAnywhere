@@ -4,7 +4,9 @@
 # package, FEAT-261, which stamps the version into the launcher and the game), then creates the tag and the release
 # once, with SnowboardAnywhere-win.zip and SnowboardAnywhere-mac.zip attached and notes from the PRs merged since the
 # last tag, under Drew's own `notes` when he types any (FEAT-317) (job release). An existing tag stops it before the
-# build: a release is never overwritten. `dry_run` builds both zips and keeps them as the run's artifacts, with no
+# build: a release is never overwritten. FEAT-639: the release is then copied, as the releases App, to the public
+# drewkeriazes/releases as snowboardanywhere/web/X.Y.Z with the same zips and Drew's notes only (the generated list
+# links this repo, which may go private). `dry_run` builds both zips and keeps them as the run's artifacts, with no
 # tag and no release.
 name: Release
 
@@ -170,6 +172,8 @@ jobs:
     needs: [version, build]
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
+    # FEAT-641 follow-up: the releases App's key is an environment secret, readable only by runs on main
+    environment: releases
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
@@ -182,6 +186,7 @@ jobs:
           path: zips
 
       - name: Create the tag and the release
+        id: release
         shell: bash
         env:
           LAST: ${{ needs.version.outputs.last }}
@@ -203,3 +208,37 @@ jobs:
           gh release create "$VER" zips/SnowboardAnywhere-win.zip zips/SnowboardAnywhere-mac.zip --target "$GITHUB_SHA" \
             --title "$VER" --generate-notes --notes-start-tag "$LAST" "${extra[@]}"
           echo "Released [$VER](https://github.com/$GH_REPO/releases/tag/$VER) at ${GITHUB_SHA:0:7}, notes since $LAST." >> "$GITHUB_STEP_SUMMARY"
+
+      # FEAT-639: the public copy riders download from (EPIC-35); the releases App is installed only on that repo
+      - uses: actions/create-github-app-token@v2
+        id: mirror-token
+        with:
+          app-id: ${{ secrets.RELEASES_APP_ID }}
+          private-key: ${{ secrets.RELEASES_APP_KEY }}
+          owner: drewkeriazes
+          repositories: releases
+
+      - name: Copy the release to drewkeriazes/releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.mirror-token.outputs.token }}
+          VER: ${{ needs.version.outputs.ver }}
+        run: |
+          set -euo pipefail
+          tag="snowboardanywhere/web/$VER"
+          # Drew's notes from the step above, else one line: never the generated list, it links this repo
+          notes="$RUNNER_TEMP/notes.md"
+          [ -f "$notes" ] || echo "The browser game, version $VER." > "$notes"
+          # the tag lives in the releases repo, so it points at that repo's main, not this commit
+          gh release create "$tag" zips/SnowboardAnywhere-win.zip zips/SnowboardAnywhere-mac.zip -R drewkeriazes/releases \
+            --target main --title "SnowboardAnywhere $VER" --notes-file "$notes"
+          echo "Copied to [$tag](https://github.com/drewkeriazes/releases/releases/tag/$tag)." >> "$GITHUB_STEP_SUMMARY"
+
+      # the token or the copy failed after this repo's release was made: say how to finish by hand
+      - name: How to redo the copy
+        if: ${{ failure() && steps.release.outcome == 'success' }}
+        shell: bash
+        env:
+          VER: ${{ needs.version.outputs.ver }}
+        run: |
+          echo "::error::$VER is released in $GH_REPO, but the copy to drewkeriazes/releases failed. Redo it by hand (delete a half-made snowboardanywhere/web/$VER release there first): gh release download $VER -R $GH_REPO -p 'SnowboardAnywhere-*.zip', then gh release create snowboardanywhere/web/$VER SnowboardAnywhere-win.zip SnowboardAnywhere-mac.zip -R drewkeriazes/releases --target main --title 'SnowboardAnywhere $VER' --notes 'The browser game, version $VER.'"
