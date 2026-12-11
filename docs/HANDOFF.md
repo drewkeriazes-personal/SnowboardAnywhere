@@ -1,5 +1,7 @@
 # Handoff: state of the project (updated 2026-11-16)
 
+The Unity port (drewkeriazes-personal/SnowboardAnywhere_Unity) has its own handoff, `docs/HANDOFF.md` in that repo; this file is the TS game's.
+
 Read this first when picking the project up in Claude Code / VS Code. Current work lives on the board (https://github.com/users/drewkeriazes/projects/2, see `docs/BOARD.md`); this file is the background: where things are, what works, and the dated notes below. For the detail of any feature, `README.md` (what a player sees, controls, modes) and `docs/developer-guide.md` (features in detail, code layout, test tools, CI, URL parameters) are kept current with every PR; this file is not. The "Next steps" list is the original 2026-11-05 plan, kept for history; steps 1 to 5 are done or have moved to cards. The dated notes below it are history too: later cards may have changed what they describe.
 
 ## Where things are
